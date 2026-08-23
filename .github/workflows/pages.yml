@@ -3,6 +3,13 @@ name: Deploy Docs to Pages
 on:
   push:
     branches: [main]
+    # Only run when docs content (or this workflow) actually changed —
+    # skips app-code-only commits.
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 # Required for the deploy job to publish to Pages via OIDC.

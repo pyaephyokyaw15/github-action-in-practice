@@ -5,8 +5,20 @@ name: CI
 on:
   push:
     branches: [main]
+    # Only run when app code (or this workflow) actually changed —
+    # skips docs-only commits.
+    paths:
+      - "calc.py"
+      - "test_calc.py"
+      - "requirements.txt"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "calc.py"
+      - "test_calc.py"
+      - "requirements.txt"
+      - ".github/workflows/ci.yml"
   # Lets you manually trigger a run from the Actions tab (useful while learning).
   workflow_dispatch:
 
