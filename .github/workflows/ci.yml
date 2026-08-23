@@ -1,0 +1,45 @@
+# Name shown in the "Actions" tab of the GitHub repo.
+name: CI
+
+# "on" defines the triggers: when this workflow runs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Lets you manually trigger a run from the Actions tab (useful while learning).
+  workflow_dispatch:
+
+# A workflow is made of one or more jobs. Jobs run in parallel by default,
+# each on a fresh virtual machine ("runner").
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # A matrix runs this job once per combination of values below —
+    # here, three separate jobs, one per Python version.
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    # Steps run sequentially within a job, sharing the same filesystem.
+    steps:
+      # Pulls your repo's code onto the runner. Almost every workflow needs this first.
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Installs the requested Python version and enables pip dependency caching.
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint with flake8
+        run: flake8 . --max-line-length=100 --exclude=.venv
+
+      - name: Run tests
+        run: pytest -v
