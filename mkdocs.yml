@@ -1,0 +1,11 @@
+site_name: GitHub Actions in Practice
+site_description: Hands-on notes on learning GitHub Actions
+repo_url: https://github.com/pyaephyokyaw15/github-action-in-practice
+theme:
+  name: material
+  palette:
+    - scheme: default
+
+nav:
+  - Home: index.md
+  - GitHub Actions Notes: notes.md

@@ -1,7 +1,7 @@
 # GitHub Actions — Learning Notes
 
 Reference notes built while setting up CI for this repo. Ties back to
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+[`.github/workflows/ci.yml`](https://github.com/pyaephyokyaw15/github-action-in-practice/blob/main/.github/workflows/ci.yml).
 
 ## `on` vs `jobs`
 
