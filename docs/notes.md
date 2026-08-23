@@ -276,3 +276,52 @@ file changed.
 - `deploy` job (`needs: build`): `deploy-pages`, publishing to GitHub
   Pages. Uses the `github-pages` environment and `id-token: write` /
   `pages: write` permissions for OIDC-based publishing.
+
+## Check runs attach to a commit SHA, not to a PR
+
+`pull_request.branches` filters (and `push.branches`) are evaluated **once**,
+at the moment the triggering event fires — GitHub does not re-check the
+filter later if the PR's base changes afterward. Two easy-to-hit points of
+confusion follow from this:
+
+**1. A PR's Checks tab can show runs it never triggered.**
+Workflow runs are recorded against a **commit SHA**, and the GitHub UI shows
+"whatever check runs exist for this commit" on every open PR that currently
+points at that commit — regardless of which PR (or which base branch) was
+open when the run actually fired. So if branch `feature` has an open PR into
+`main` (which legitimately triggers CI) and you *also* open a second PR from
+the same `feature` branch into some other base, that second PR will display
+the exact same check results, even though its own `opened` event never
+matched the `branches: [main]` filter and never queued a run of its own.
+
+Closing the original PR doesn't erase this — the checks stay attached to the
+commit and simply reattribute their display to whichever open PR still
+shares that SHA.
+
+**2. The only way to get a genuinely check-free PR against a non-matching
+base is a fresh commit** — one that has never been the HEAD of a PR whose
+base matched the filter. Editing the PR's base field doesn't retroactively
+add or remove any checks; only new events (`opened`, `synchronize`,
+`reopened` by default) can queue new runs, and each new event still goes
+through the same `branches`/`paths` filter check independently.
+
+**How to verify this for real, instead of guessing from the UI:** GitHub's
+REST API exposes exactly this, and works unauthenticated for public repos:
+
+```bash
+# A PR's base/head branch and head commit SHA
+curl -s "https://api.github.com/repos/<owner>/<repo>/pulls/<number>"
+
+# Every workflow run for a given commit, including which PRs
+# (and their base branches) are currently associated with it
+curl -s "https://api.github.com/repos/<owner>/<repo>/actions/runs?head_sha=<sha>"
+```
+
+The `pull_requests` array on a workflow run lists every currently-open PR
+sharing that commit's branch — cross-referencing `total_count` (how many
+runs actually exist for a SHA) against a PR's displayed checks is what
+proves whether a given PR's *own* event triggered anything, versus it just
+inheriting a pre-existing result. `gh` (GitHub CLI) wraps the same API more
+conveniently (`gh pr view <n> --json baseRefName,headRefOid`,
+`gh api repos/<owner>/<repo>/actions/runs?head_sha=<sha>`) if installed and
+authenticated.
