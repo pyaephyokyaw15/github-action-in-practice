@@ -234,11 +234,45 @@ Mental model: GitHub Actions = the pipeline that *triggers and pushes* a
 deploy; the other platform = where the app actually *lives and runs*. Pages
 is the one exception where GitHub is both, only because it's static-only.
 
+## Scoping triggers with `paths`
+
+By default, `push`/`pull_request` triggers fire on **every** matching commit,
+regardless of which files actually changed — so a docs-only commit still
+reruns the full test matrix, and an app-code commit still rebuilds the docs
+site. `paths` (and its inverse, `paths-ignore`) narrows that:
+
+```yaml
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - ".github/workflows/pages.yml"
+```
+
+The workflow only runs if at least one changed file matches one of these
+globs. Including the workflow file's own path is a common convention — so
+edits to the workflow itself still get exercised, even if no other tracked
+file changed.
+
 ## This repo's current `ci.yml`
 
-- Triggers: push to `main`, PR into `main`, manual dispatch.
+- Triggers: push to `main`, PR into `main`, manual dispatch — scoped via
+  `paths` to app-code changes only (`calc.py`, `test_calc.py`,
+  `requirements.txt`, `ci.yml` itself).
 - One job (`test`), matrixed across Python 3.10/3.11/3.12 → 3 parallel
   instances.
 - Steps: checkout → setup-python (with pip cache) → `pip install -r
   requirements.txt` → `flake8` lint → `pytest -v`.
-- No CD yet — deploy job / Pages / real hosting are the natural next steps.
+
+## This repo's `pages.yml`
+
+- Triggers: push to `main` (scoped via `paths` to `docs/**`, `mkdocs.yml`,
+  `requirements-docs.txt`, `pages.yml` itself), plus manual dispatch.
+- `build` job: checkout → setup-python → `mkdocs build --strict` →
+  `configure-pages` → `upload-pages-artifact`.
+- `deploy` job (`needs: build`): `deploy-pages`, publishing to GitHub
+  Pages. Uses the `github-pages` environment and `id-token: write` /
+  `pages: write` permissions for OIDC-based publishing.
